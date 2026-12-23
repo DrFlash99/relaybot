@@ -421,9 +421,9 @@ class IRCClientProtocol(asyncio.Protocol):
 
 		for chan in self.chans:
 			if who in self.chans[chan]['users']:
-				self.chans[chan]['users'][newnick.lower()] = self.chans[chan]['users'][who]
-				self.chans[chan]['users'][newnick.lower()]['nick'] = newnick
-				del self.chans[chan]['users'][who]
+				user = self.chans[chan]['users'].pop(who)
+				user['nick'] = newnick
+				self.chans[chan]['users'][newnick.lower()] = user
 
 	def m_part(self, msg):
 		chan = msg['params'][0].lower()
