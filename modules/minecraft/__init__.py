@@ -132,7 +132,7 @@ def handle_event(loop, module, sender, protocol, event, data):
 	import modules.minecraft.rconprotocol as _rconprotocol
 
 	for cli in _logprotocol.clients:
-		if module.name == 'minecraft' and protocol == 'udp' and sender == cli:
+		if module.name == 'minecraft' and protocol == 'log' and sender == cli:
 			continue
 		log.debug('Sending event "' + event + '" to client "' + cli + '" logreader')
 		_logprotocol.clients[cli].handle_event(loop, module, sender, protocol, event, data)
@@ -160,7 +160,7 @@ def handle_event_target(loop, target, module, sender, protocol, event, data):
 		return
 
 	for cli in _logprotocol.clients:
-		if module.name == 'minecraft' and protocol == 'udp' and sender == cli:
+		if module.name == 'minecraft' and protocol == 'log' and sender == cli:
 			continue
 		if 'name' in target and target['name'] != cli:
 			continue
