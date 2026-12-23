@@ -17,10 +17,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
+# along with RelayBot.  If not, see <http://www.gnu.org/licenses/>.
 
 import core.logging as _logging
-import core.modules as _modules
-import asyncio, re
+import asyncio, os, re
 
 from modules.minecraft.loghandler import LogHandler
 
@@ -28,86 +28,114 @@ log = _logging.log.getChild(__name__)
 
 clients = {}
 
-class MCLogProtocol(asyncio.Protocol):
+# Seconds between checks for new lines, and before retrying after an error
+polldelay = 0.5
+retrydelay = 30
+
+class MCLogReader:
 	def __init__(self, loop, config, module, handler):
 		global clients
 		self.loop = loop
 		self.config = config
 		self.module = module
 		self.handler = handler
-		self.transport = None
+		self.path = config['logreader']['file']
 		self.log = log.getChildObj(self.config['name'])
 
-		self.isshutdown = False
+		self.file = None
+		self.buf = b''
 
-		self.logre = re.compile('^\[(?P<time>[^\]]+)\] \[(?P<thread>[^\]]+?)(?: #[0-9]+)?/(?P<level>[A-Z]+)\]: (?P<message>[^\\r\\n]+)$')
+		self.logre = re.compile(r'^\[(?P<time>[^\]]+)\] \[(?P<thread>[^\]]+?)(?: #[0-9]+)?/(?P<level>[A-Z]+)\]: (?P<message>[^\r\n]+)$')
 
 		clients[self.config['name']] = self
+		self.task = loop.create_task(self._run())
 
-	def connection_made(self, transport):
-		self.transport = transport
+	async def _run(self):
+		# Only relay what is logged from now on. If the log does not exist yet
+		# then everything in it will be new.
+		atend = os.path.exists(self.path)
 
-	def connection_lost(self, exc):
-		global clients
+		while True:
+			try:
+				if self.file is None:
+					self._open(atend)
+					atend = False
+				if not self._read():
+					if self._rotated():
+						# Lines may have been added just before the rotation
+						while self._read():
+							pass
+						self.log.info('Log file has been replaced, reopening it')
+						self._close()
+						continue
+					await asyncio.sleep(polldelay)
+				else:
+					await asyncio.sleep(0)
+			except FileNotFoundError:
+				await asyncio.sleep(polldelay)
+			except OSError as e:
+				self.log.warning('Unable to read log file ' + self.path + ': ' + str(e))
+				self.log.info('Retrying in ' + str(retrydelay) + ' seconds')
+				self._close()
+				await asyncio.sleep(retrydelay)
 
-		if not exc is None:
-			self.log.info('Connection lost to log reader connection: ' + str(exc))
-		else:
-			self.log.info('Connection lost to log reader connection')
-		if self.config['name'] in clients:
-			del clients[self.config['name']]
+	def _open(self, atend):
+		self.file = open(self.path, 'rb')
+		self.buf = b''
+		if atend:
+			self.file.seek(0, os.SEEK_END)
+		self.log.info('Reading log file ' + self.path)
 
-		if self.isshutdown:
-			return
+	def _close(self):
+		if self.file is not None:
+			self.file.close()
+			self.file = None
 
-		self.log.info('Retrying in 30 seconds')
-		self.loop.call_later(30, createclient, self.loop, self.config, self.module)
+	def _rotated(self):
+		# Minecraft renames the log and starts a new one when it starts. While it
+		# does that the file can be missing, keep the old one open until then.
+		try:
+			new = os.stat(self.path)
+		except FileNotFoundError:
+			return False
+		cur = os.fstat(self.file.fileno())
+		return (new.st_dev, new.st_ino) != (cur.st_dev, cur.st_ino) or new.st_size < self.file.tell()
 
-	def error_received(self, ex):
-		self.log.debug('Error received: ' + str(ex))
+	def _read(self):
+		data = self.file.read(65536)
+		if not data:
+			return False
 
-	def pipe_data_received(self, fd, data):
-		lines = data.decode('utf-8').replace('\r', '\n').split('\n')
+		# Data can end halfway through a line, keep the remainder for next time
+		lines = (self.buf + data).split(b'\n')
+		self.buf = lines.pop()
 		for line in lines:
-			if len(line) <= 0:
-				continue
-			self.log.protocol('Received Log message: ' + line)
-			match = self.logre.match(line)
-			if match:
-				self.log.protocol('Parsed Log message: ' + str(match.groupdict()))
-				self.handler.handle_msg(match.groupdict())
-			else:
-				self.log.warning('Unable to parse Log message')
+			line = line.decode('utf-8', 'replace').rstrip('\r')
+			if len(line) > 0:
+				self._handle_line(line)
+		return True
 
-	def pipe_connection_lost(self, fd, exc):
-		if self.isshutdown:
+	def _handle_line(self, line):
+		self.log.protocol('Received Log message: ' + line)
+		match = self.logre.match(line)
+		if not match:
+			self.log.debug('Unable to parse Log message')
 			return
-		self.connection_lost(exc)
-
-	def process_exited(self):
-		if self.isshutdown:
-			return
-		self.connection_lost(None)
+		msg = match.groupdict()
+		self.log.protocol('Parsed Log message: ' + str(msg))
+		try:
+			self.handler.handle_msg(msg)
+		except Exception as e:
+			self.log.error('Error handling Log message: ' + str(e))
 
 	def shutdown(self, loop):
-		self.isshutdown = True
-		self.log.info('Shutting down Log Reader for file ' + self.config['logreader']['file'])
-		self.transport.close()
+		self.log.info('Shutting down Log Reader for file ' + self.path)
+		self.task.cancel()
+		self._close()
 
 	def handle_event(self, loop, module, sender, protocol, event, data):
 		self.handler.handle_event(loop, module, sender, protocol, event, data)
 
-async def connectclient(loop, conf, module):
-	try:
-		file = conf['logreader']['file']
-		handler = LogHandler(loop, conf, module, 'log')
-		log.info('Creating Log Reader ' + conf['name'] + ' reading from ' + file)
-		await loop.subprocess_exec(lambda: MCLogProtocol(loop, conf, module, handler), 'tail', '-n 0', '-F', file)
-	except Exception as e:
-		log.warning('Exception occurred attempting to create Log Reader ' + conf['name'] + ': ' + str(e))
-		log.info('Retrying in 30 seconds')
-		loop.call_later(30, createclient, loop, conf, module)
-	return
-
 def createclient(loop, conf, module):
-	loop.create_task(connectclient(loop, conf, module))
+	log.info('Creating Log Reader ' + conf['name'] + ' reading from ' + conf['logreader']['file'])
+	MCLogReader(loop, conf, module, LogHandler(loop, conf, module, 'log'))
