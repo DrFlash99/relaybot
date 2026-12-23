@@ -21,6 +21,7 @@
 
 import core.logging as _logging
 import core.modules as _modules
+import modules.irc.access as _access
 import functools, json, re
 
 log = _logging.log.getChild(__name__)
@@ -66,6 +67,7 @@ def loadconfig(config, module):
 				conf['channels'].append(chan.attrib['name'].lower())
 
 		conf['irc'] = irc[0].attrib['name']
+		conf['admins'] = _access.loadadmins(irc[0])
 
 		mc = relaycfg.findall('./minecraft')
 		if not mc:
@@ -119,7 +121,7 @@ def handle_event(loop, module, sender, protocol, event, data):
 		parts = data['message'].split(' ')
 		if parts[0] != '?whitelist':
 			break
-		if not 'o' in data['source']['modes']:
+		if not _access.isallowed(configs[conf]['admins'], data['source']):
 			break
 
 		target = {'module': module.name, 'name': sender}

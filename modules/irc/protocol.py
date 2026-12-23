@@ -472,11 +472,16 @@ class IRCClientProtocol(asyncio.Protocol):
 		if len(text) > 0:
 			if target.lower() in self.chans:
 				statusmodes = ''
+				account = ''
 				if msg['source']['name'].lower() in self.chans[target.lower()]['users']:
 					statusmodes = self.chans[target.lower()]['users'][msg['source']['name'].lower()]['status']
+					# Without account-notify we would miss someone logging out
+					if self.caps['account-notify']:
+						account = self.chans[target.lower()]['users'][msg['source']['name'].lower()]['account']
 
 				src = msg['source'].copy()
 				src['modes'] = statusmodes
+				src['account'] = account
 
 				textparts = text.split(' ')
 

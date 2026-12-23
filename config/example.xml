@@ -143,8 +143,11 @@
 				Add a <channel /> block for each IRC channel you wish to enable the
 				?whitelist command on.
 				NOTE: Use of the ?whitelist fantasy command will require you to be opped in the
-				IRC channel.
+				IRC channel, unless you add one or more <admin /> blocks. In that case only
+				users logged in to one of those IRC accounts can use it. This needs an IRC
+				network that supports account-notify, extended-join and WHOX.
 			-->
+			<!-- <admin account="YourAccount" /> -->
 			<channel name="#minecraft" />
 		</irc>
 	</minecraftircwhitelist>
