@@ -501,7 +501,7 @@ class IRCClientProtocol(asyncio.Protocol):
 								else:
 									self._send('PRIVMSG', target, who + ' is logged in as ' + account)
 
-				if self.chans[target]['joined']:
+				if self.chans[target.lower()]['joined']:
 					event = 'CHANNEL_MESSAGE'
 					if text[:7] == '\x01ACTION':
 						if len(text) > 8:
