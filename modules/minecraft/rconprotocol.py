@@ -138,8 +138,7 @@ class MCRConProtocol(asyncio.Protocol):
 		if pkt['type'] != 2:
 			return
 		self.log.warning('RCON login failed, password incorrect?')
-		self.log.info('Reconnecting in 30 seconds')
-		self.loop.call_later(30, createclient, self.loop, self.config, self.module)
+		self.transport.close() # connection_lost() will reconnect
 
 	def _rcon_list_uuids(self, pkt):
 		payload = pkt['payload'].decode('utf-8')
