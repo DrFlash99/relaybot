@@ -41,6 +41,7 @@ class IRCClientProtocol(asyncio.Protocol):
 		self.errormsg = None
 		self.capendhandle = None
 		self.pingcheck = False
+		self.buf = b''
 
 		self.rejoindelay = 30
 		self.pingfrequency = 60
@@ -134,12 +135,15 @@ class IRCClientProtocol(asyncio.Protocol):
 		return
 
 	def data_received(self, data):
-		lines = data.decode('utf-8').replace('\r', '\n').split('\n')
+		# Data can end halfway through a line, keep the remainder for next time
+		lines = (self.buf + data).replace(b'\r', b'\n').split(b'\n')
+		self.buf = lines.pop()
 
 		self._resetping()
 
 		for line in lines:
 			if len(line) > 0:
+				line = line.decode('utf-8')
 				self.log.protocol('Received line: ' + line)
 				msg = self._parse_raw_irc(line)
 				self.log.protocol('Parsed message: ' + str(msg))
