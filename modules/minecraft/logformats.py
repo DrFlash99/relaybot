@@ -34,6 +34,8 @@ class VanillaFormat:
 			return None
 
 		msg = match.groupdict()
+		if msg['message'].startswith('System chat: '):
+			msg['message'] = msg['message'][13:]
 		return msg
 
 formats = {
