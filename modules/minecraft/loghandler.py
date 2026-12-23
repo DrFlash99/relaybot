@@ -219,7 +219,7 @@ class LogHandler:
 
 		if sender == self.config['name']:
 			self.log.info('Handling event ' + str(event))
-			if event == 'PLAYER_CONNECT':
+			if event == 'PLAYER_CONNECT' and 'uuid' in data:
 				if not data['uuid'] in players[self.config['name']]:
 					players[self.config['name']][data['uuid']] = {'name': data['name'], 'ip': data['ip'], 'port': data['port'], 'online': True}
 				elif not players[self.config['name']][data['uuid']]['online']:
