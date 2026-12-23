@@ -23,6 +23,7 @@
 	<module name="relayminecrafttoirc" />
 	<module name="minecraftircwhitelist" />
 	<module name="minecraftversion" />
+	<module name="minecraftrestart" />
 
 	<!--
 		Logging config:
@@ -169,4 +170,20 @@
 			<channel name="#minecraft" />
 		</irc>
 	</minecraftversion>
+
+	<!--
+		Minecraft Restart module config:
+			Adds "?restart [seconds]" and "?restart cancel". Players are warned, then the
+			server is told to stop. Something else (such as systemd with Restart=always)
+			must start it again.
+	-->
+	<minecraftrestart name="Minecraft">
+		<!-- delay = Default number of seconds before the restart -->
+		<minecraft name="Minecraft" delay="60" />
+		<irc name="IRCNetwork"><!-- name of the IRC client config from above -->
+			<!-- Works the same as for the ?whitelist command above, including <admin />. -->
+			<channel name="#minecraft" />
+		</irc>
+	</minecraftrestart>
 </config>
+
