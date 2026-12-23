@@ -1,0 +1,23 @@
+# Example systemd unit. Expects the bot in /opt/relaybot, its configuration in
+# /etc/relaybot/config.xml (readable only by the relaybot user, as it contains
+# passwords) and read access to the Minecraft log files.
+[Unit]
+Description=RelayBot, Minecraft to IRC relay
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=relaybot
+WorkingDirectory=/opt/relaybot
+RuntimeDirectory=relaybot
+ExecStart=/usr/bin/python3 run.py --foreground --config /etc/relaybot/config.xml --pidfile /run/relaybot/relaybot.pid
+Restart=on-failure
+RestartSec=10s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target
