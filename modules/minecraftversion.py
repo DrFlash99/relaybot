@@ -176,7 +176,7 @@ def _getlatestver(url):
 		jsontxt = ''
 		relval = None
 		snapval = None
-		with urllib.request.urlopen(url) as f:
+		with urllib.request.urlopen(url, timeout=10) as f:
 			jsontxt = f.read().decode('utf-8')
 			f.close()
 		jsonobj = json.loads(jsontxt)
