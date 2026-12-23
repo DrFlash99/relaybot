@@ -179,7 +179,8 @@ class LogHandler:
 			return
 
 		thread = msg['thread']
-		for event in self.msgre[thread]:
+		# Check chat first, so that a player saying "drowned" is not also a death
+		for event in sorted(self.msgre[thread], key=lambda e: not e in ['MESSAGE', 'ACTION']):
 			# Some log formats limit the events a message can cause
 			if msg.get('events') is not None and not event in msg['events']:
 				continue
@@ -213,7 +214,7 @@ class LogHandler:
 							self.msgcb[event](evt)
 
 					_modules.send_event(self.loop, self.module, self.config['name'], self.prot, event, evt)
-					break
+					return
 
 		return
 
