@@ -130,6 +130,7 @@ def handle_event(loop, module, sender, protocol, event, data):
 			evt = {'command': 'PRIVMSG ' + data['target'] + ' :Whitelist: Invalid sub command, must be add or remove', 'callback': None}
 			_modules.send_event_target(loop, target, moduleobj, conf, 'whitelist', 'IRC_SENDCMD', evt)
 			break
+		subcmd = parts[1].lower()
 		if len(parts) < 3:
 			evt = {'command': 'PRIVMSG ' + data['target'] + ' :Whitelist: Missing sub command parameter', 'callback': None}
 			_modules.send_event_target(loop, target, moduleobj, conf, 'whitelist', 'IRC_SENDCMD', evt)
@@ -142,7 +143,9 @@ def handle_event(loop, module, sender, protocol, event, data):
 		cbsource = {'module': cbsourcemod, 'name': configs[conf]['minecraft'], 'protocol': 'rcon'}
 
 		target = {'module': 'minecraft', 'name': configs[conf]['minecraft']}
-		evt = {'command': 'whitelist ' + parts[1] + ' ' + parts[2], 'callback': functools.partial(_rcon_whitelist_reply, loop=loop, source=cbsource, target=cbtarget, irctarget=data['target'])}
+		cmd = 'whitelist ' + subcmd
+		cmd += ' ' + parts[2]
+		evt = {'command': cmd, 'callback': functools.partial(_rcon_whitelist_reply, loop=loop, source=cbsource, target=cbtarget, irctarget=data['target'])}
 
 		_modules.send_event_target(loop, target, module, sender, 'whitelist', 'RCON_SENDCMD', evt)
 
