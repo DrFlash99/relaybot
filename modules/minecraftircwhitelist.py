@@ -29,6 +29,8 @@ configs = {}
 
 moduleobj = None
 
+namere = re.compile('^[A-Za-z0-9_]{1,16}$')
+
 def loadconfig(config, module):
 	global configs
 	global log
@@ -133,6 +135,11 @@ def handle_event(loop, module, sender, protocol, event, data):
 		subcmd = parts[1].lower()
 		if subcmd != 'list' and len(parts) < 3:
 			evt = {'command': 'PRIVMSG ' + data['target'] + ' :Whitelist: Missing sub command parameter', 'callback': None}
+			_modules.send_event_target(loop, target, moduleobj, conf, 'whitelist', 'IRC_SENDCMD', evt)
+			break
+
+		if subcmd != 'list' and not namere.match(parts[2]):
+			evt = {'command': 'PRIVMSG ' + data['target'] + ' :Whitelist: Invalid player name', 'callback': None}
 			_modules.send_event_target(loop, target, moduleobj, conf, 'whitelist', 'IRC_SENDCMD', evt)
 			break
 
