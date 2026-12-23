@@ -112,7 +112,7 @@ def handle_event(loop, module, sender, protocol, event, data):
 
 		if len(configs[conf]['channels']) > 0:
 			if not data['target'].lower() in configs[conf]['channels']:
-				break
+				continue
 
 		parts = data['message'].split(' ')
 		if parts[0] != '?whitelist':
