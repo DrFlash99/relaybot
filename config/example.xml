@@ -56,7 +56,14 @@
 	<irc name="IRCNetwork">
 		<server host="irc.server.tld" port="6697" tls="true" password="" tlscert="" tlskey=""/>
 		<user nick="RelayBot" user="RelayBot" gecos="Simple Relay Bot" />
-		<channel name="#minecraft" />
+		<!--
+			Set shared="true" if there are more bots with the same commands in the channel,
+			for example one for each server. ?restart and ?whitelist then only work when
+			they are addressed to a bot by its nick, such as "RelayBot: ?restart". Other
+			commands, like ?players, are answered by every bot unless one is addressed.
+			Give each server its own bot (nick) in such a channel.
+		-->
+		<channel name="#minecraft" shared="false" />
 	</irc>
 
 	<!--
@@ -186,4 +193,3 @@
 		</irc>
 	</minecraftrestart>
 </config>
-

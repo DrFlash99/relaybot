@@ -118,7 +118,7 @@ def handle_event(loop, module, sender, protocol, event, data):
 		return
 
 	parts = data['message'].split()
-	if len(parts) < 1 or parts[0] != '?restart':
+	if len(parts) < 1 or parts[0] != '?restart' or not data['addressed']:
 		return
 
 	for name in configs:

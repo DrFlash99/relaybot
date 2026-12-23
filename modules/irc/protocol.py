@@ -25,6 +25,9 @@ import asyncio, re, ssl
 
 log = _logging.log.getChild(__name__)
 
+# A command for a specific bot, such as "RelayBot: ?restart"
+addressre = re.compile(r'^(?P<nick>[^\s:,]+)[:,]\s*(?P<command>\?\S.*)$')
+
 clients = {}
 
 class IRCClientProtocol(asyncio.Protocol):
@@ -514,7 +517,19 @@ class IRCClientProtocol(asyncio.Protocol):
 							if text[-1] == '\x01':
 								text = text[:-1]
 							event = 'CHANNEL_ACTION'
-					evt = {'name': msg['source']['name'], 'target': target.lower(), 'message': text, 'source': src}
+
+					# Several bots can share a channel, "nick: ?command" is for one of them
+					addressed = not self.chans[target.lower()].get('shared', 'false').lower() in ['true', 'yes', 'y', '1']
+					match = addressre.match(text)
+					if match and event == 'CHANNEL_MESSAGE':
+						nick = match.group('nick').lower()
+						if nick == self.user['nick'].lower():
+							text = match.group('command')
+							addressed = True
+						elif nick in self.chans[target.lower()]['users']:
+							return # Command for another bot
+
+					evt = {'name': msg['source']['name'], 'target': target.lower(), 'message': text, 'source': src, 'addressed': addressed}
 					self.log.debug('Event "' + event + '": ' + str(evt))
 
 					_modules.send_event(self.loop, self.module, self.config['name'], 'irc', event, evt)

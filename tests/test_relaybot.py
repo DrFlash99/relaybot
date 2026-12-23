@@ -34,7 +34,7 @@ class Server(threading.Thread):
 		raise AssertionError(repr(text) + ' not in ' + repr(self.lines[start:]))
 
 class IRC(Server):
-	users = '@op flash other'
+	users = '@op flash other otherbot'
 	def send(self, line):
 		self.conn.sendall(line if isinstance(line, bytes) else (line + '\r\n').encode())
 
@@ -94,15 +94,15 @@ CONFIG = '''<config><nofork />
 <module name="minecraftircwhitelist" /><module name="minecraftversion" /><module name="minecraftrestart" />
 <logging><output type="stdout" level="DEBUG" /></logging>
 <irc name="Net"><server host="127.0.0.1" port="%(irc)d" tls="false" /><user nick="bot" user="bot" gecos="Bot" />
-<channel name="#paper" /><channel name="#neo" /></irc>
+<channel name="#paper" /><channel name="#neo" /><channel name="#shared" shared="true" /></irc>
 %(servers)s</config>'''
 
 SERVER = '''<minecraft name="%(n)s"><rcon host="127.0.0.1" port="%(port)d" password="secret" /><logreader file="%(log)s" type="%(type)s" /></minecraft>
-<relayirctominecraft name="%(n)s"><irc name="Net"><channel name="#%(n)s" /></irc><minecraft name="%(n)s" /></relayirctominecraft>
+<relayirctominecraft name="%(n)s"><irc name="Net"><channel name="#%(n)s" />%(extra)s</irc><minecraft name="%(n)s" /></relayirctominecraft>
 <relayminecrafttoirc name="%(n)s"><irc name="Net"><channel name="#%(n)s" /></irc><minecraft name="%(n)s" /></relayminecrafttoirc>
-<minecraftircwhitelist name="%(n)s"><irc name="Net"><channel name="#%(n)s" />%(admin)s</irc><minecraft name="%(n)s" /></minecraftircwhitelist>
-<minecraftversion name="%(n)s"><irc name="Net"><channel name="#%(n)s" /></irc><minecraft name="%(n)s" jarfile="%(jar)s" checklatest="false" /></minecraftversion>
-<minecraftrestart name="%(n)s"><irc name="Net"><channel name="#%(n)s" />%(admin)s</irc><minecraft name="%(n)s" delay="2" /></minecraftrestart>'''
+<minecraftircwhitelist name="%(n)s"><irc name="Net"><channel name="#%(n)s" />%(extra)s%(admin)s</irc><minecraft name="%(n)s" /></minecraftircwhitelist>
+<minecraftversion name="%(n)s"><irc name="Net"><channel name="#%(n)s" />%(extra)s</irc><minecraft name="%(n)s" jarfile="%(jar)s" checklatest="false" /></minecraftversion>
+<minecraftrestart name="%(n)s"><irc name="Net"><channel name="#%(n)s" />%(extra)s%(admin)s</irc><minecraft name="%(n)s" delay="2" /></minecraftrestart>'''
 
 class RelayBotTest(unittest.TestCase):
 	@classmethod
@@ -117,7 +117,7 @@ class RelayBotTest(unittest.TestCase):
 			open(log, 'w').close()
 			with zipfile.ZipFile(jar, 'w') as z:
 				z.writestr('version.json', json.dumps({'name': name + '-1.0'}))
-			servers += SERVER % {'n': name, 'type': {'neo': 'neoforge'}.get(name, name), 'port': cls.mc[name].port, 'log': log, 'jar': jar, 'admin': admin}
+			servers += SERVER % {'n': name, 'type': {'neo': 'neoforge'}.get(name, name), 'port': cls.mc[name].port, 'log': log, 'jar': jar, 'admin': admin, 'extra': '<channel name="#shared" />' if name == 'neo' else ''}
 		cfg = os.path.join(cls.dir.name, 'config.xml')
 		with open(cfg, 'w') as f:
 			f.write(CONFIG % {'irc': cls.irc.port, 'servers': servers})
@@ -125,6 +125,7 @@ class RelayBotTest(unittest.TestCase):
 		cls.bot = subprocess.Popen([sys.executable, '-W', 'ignore', 'run.py', '-f', '-c', cfg, '-p', os.path.join(cls.dir.name, 'pid')], cwd=ROOT, stdout=cls.out, stderr=subprocess.STDOUT)
 		try:
 			cls.irc.wait('WHO #neo')
+			cls.irc.wait('WHO #shared')
 			for name in cls.mc:
 				cls.mc[name].wait('list uuids')
 		except AssertionError:
@@ -233,6 +234,26 @@ class RelayBotTest(unittest.TestCase):
 		self.irc.say('op', '#paper', '?whitelist add Alex')
 		self.irc.wait('PRIVMSG #paper :done: whitelist add Alex', start=start)
 		self.assertFalse([l for l in neo.lines + paper.lines if 'Fout' in l])
+
+	def test_shared_channel(self):
+		start, neo = len(self.irc.lines), self.mc['neo']
+		self.irc.say('flash', '#shared', '?whitelist add Kaal')
+		self.irc.say('flash', '#shared', '?restart 0')
+		self.irc.say('flash', '#shared', 'otherbot: ?whitelist add Ander')
+		self.irc.say('flash', '#shared', 'otherbot: ?restart 0')
+		self.irc.say('other', '#shared', 'bot: ?whitelist add Fout')
+		self.irc.say('flash', '#shared', 'Bot: ?whitelist add Goed')
+		self.irc.wait('PRIVMSG #shared :done: whitelist add Goed', start=start)
+		self.irc.say('flash', '#shared', 'bot, ?restart 100')
+		self.irc.wait('Restarting neo in 100 seconds', start=start)
+		self.irc.say('flash', '#shared', '?restart cancel')
+		self.irc.say('flash', '#shared', 'bot: ?restart cancel')
+		self.irc.wait('Restart: Cancelled', start=start)
+		self.irc.say('other', '#shared', '?version')
+		self.irc.wait('PRIVMSG #shared :neo is currently running', start=start)
+		self.irc.say('flash', '#shared', 'bot: hallo')
+		neo.wait('bot: hallo')
+		self.assertFalse([l for l in neo.lines if 'Kaal' in l or 'Ander' in l or 'Fout' in l or l == 'stop'])
 
 	def test_z_account_logout_and_nick(self):
 		start = len(self.irc.lines)

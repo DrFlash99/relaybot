@@ -119,7 +119,7 @@ def handle_event(loop, module, sender, protocol, event, data):
 				continue
 
 		parts = data['message'].split(' ')
-		if parts[0] != '?whitelist':
+		if parts[0] != '?whitelist' or not data['addressed']:
 			break
 		if not _access.isallowed(configs[conf]['admins'], data['source']):
 			break
