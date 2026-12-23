@@ -160,6 +160,7 @@
 			Minecradt:
 				name = Name used to represent this installation in messages sent to IRC
 				jarfile = Must be the parth to the minecraft server.jar file
+					For NeoForge use libraries/net/minecraft/server/<version>/server-<version>.jar
 				checklatest = Set to false to not compare with the latest release (for modpacks)
 		-->
 		<minecraft name="Simplanet" jarfile="/home/simplanet/server/minecraft_server.jar" />
