@@ -81,6 +81,7 @@ def loadconfig(config, module):
 
 		conf['minecraft'] = mc[0].attrib['name']
 		conf['jarfile'] = mc[0].attrib['jarfile']
+		conf['checklatest'] = mc[0].attrib.get('checklatest', 'true').lower() in ['true', 'yes', 'y', '1']
 
 		configs[name] = conf
 		log.debug('Loaded config: ' + str(conf))
@@ -141,6 +142,10 @@ def handle_event(loop, module, sender, protocol, event, data):
 
 		if configs[conf]['jarver'] is None:
 			evt = {'command': 'PRIVMSG ' + data['target'] + ' :Unable to retrive the current ' + type + ' for ' + configs[conf]['minecraft'], 'callback': None}
+			_modules.send_event_target(loop, target, moduleobj, conf, 'version', 'IRC_SENDCMD', evt)
+			break
+		if type == 'version' and not configs[conf]['checklatest']:
+			evt = {'command': 'PRIVMSG ' + data['target'] + ' :' + configs[conf]['minecraft'] + ' is currently running: ' + configs[conf]['jarver'] + cached, 'callback': None}
 			_modules.send_event_target(loop, target, moduleobj, conf, 'version', 'IRC_SENDCMD', evt)
 			break
 		if configs[conf]['latestver'] is None:
