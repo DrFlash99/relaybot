@@ -49,7 +49,21 @@ class PaperFormat(VanillaFormat):
 			msg['events'] = ['MESSAGE', 'ACTION']
 		return msg
 
+class NeoForgeFormat(VanillaFormat):
+	# Has an additional field with the name of the logger
+	linere = re.compile(r'^\[(?P<time>[^\]]+)\] \[(?P<thread>[^\]]+?)(?: #[0-9]+)?/(?P<level>[A-Z]+)\] \[(?P<logger>[^\]]*)\]: (?P<message>[^\r\n]+)$')
+	serverre = re.compile(r'^(?:net\.minecraft\.server\.|minecraft/)(?:dedicated\.)?(?:MinecraftServer|DedicatedServer)/?$')
+
+	def parse(self, line):
+		msg = super().parse(line)
+
+		# Mods can log lines that look like chat, those have a different logger
+		if msg and not self.serverre.match(msg['logger']):
+			msg['events'] = ['PLAYER_IP', 'PLAYER_UUID', 'WHITELIST_FAIL']
+		return msg
+
 formats = {
 	'vanilla': VanillaFormat,
-	'paper': PaperFormat
+	'paper': PaperFormat,
+	'neoforge': NeoForgeFormat
 	}
