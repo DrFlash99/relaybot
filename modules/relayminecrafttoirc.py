@@ -132,7 +132,7 @@ def handle_event(loop, module, sender, protocol, event, data):
 		elif event == 'DEATH':
 			text = data['message']
 		elif event == 'WHITELIST_FAIL':
-			text = '*** Connection from ' + data['ip'] + ' rejected (not whitelisted: ' + data['name'] + ')'
+			text = '*** Connection rejected (not whitelisted: ' + data['name'] + ')'
 
 		for chan in conf['channels']:
 			evt = {'command': 'PRIVMSG ' + chan + ' :' + text, 'callback': None}
