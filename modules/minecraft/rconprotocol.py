@@ -50,6 +50,7 @@ class MCRConProtocol(asyncio.Protocol):
 			}
 
 		self.isshutdown = False
+		self.online = False
 
 		clients[self.config['name']] = self
 
@@ -66,6 +67,10 @@ class MCRConProtocol(asyncio.Protocol):
 			self.log.info('Lost connection')
 		if self.config['name'] in clients:
 			del clients[self.config['name']]
+
+		if self.online:
+			self.online = False
+			_modules.send_event(self.loop, self.module, self.config['name'], 'rcon', 'RCON_OFFLINE', None)
 
 		if self.isshutdown:
 			return
@@ -132,6 +137,8 @@ class MCRConProtocol(asyncio.Protocol):
 			return
 		del self.rconcallbacks[-1]
 		self.log.info('RCON login successful')
+		self.online = True
+		_modules.send_event(self.loop, self.module, self.config['name'], 'rcon', 'RCON_ONLINE', None)
 		self._sendcmd('list uuids', callback=self._rcon_list_uuids)
 
 	def _rcon_login_failure(self, pkt):
