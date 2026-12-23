@@ -198,7 +198,7 @@ class IRCClientProtocol(asyncio.Protocol):
 			self.log.warning('Event ' + event + ' missing command to execute')
 			return
 
-		self._send(data['command'])
+		self._send(data['command'].replace('\r', ' ').replace('\n', ' '))
 
 	#RPL_ISUPPORT
 	def m_005(self, msg):
