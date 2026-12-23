@@ -27,6 +27,9 @@ log = _logging.log.getChild(__name__)
 
 players = {}
 
+# Names other than online players that can talk using "[name] message"
+bracketnames = ['Server', 'Rcon', '@']
+
 class LogHandler:
 	def __init__(self, loop, config, module, prot):
 		self.loop = loop
@@ -190,6 +193,8 @@ class LogHandler:
 					if event == 'MESSAGE' and msg['level'] == 'WARN':
 						break
 					evt = match.groupdict()
+					if event == 'MESSAGE' and evt['raw'][0] == '[' and not self.canusebrackets(evt['name']):
+						break
 					if event == 'PLAYER_CONNECT' or event == 'PLAYER_DISCONNECT':
 						uuid = playeruuidfromname(self.config['name'], evt['name'])
 						if uuid:
@@ -217,6 +222,15 @@ class LogHandler:
 					return
 
 		return
+
+	def canusebrackets(self, name):
+		global players
+
+		# Plugins log lines as "[plugin] message", which are not chat messages
+		if name in bracketnames:
+			return True
+		uuid = playeruuidfromname(self.config['name'], name)
+		return uuid is not None and players[self.config['name']][uuid]['online']
 
 	def handle_event(self, loop, module, sender, protocol, event, data):
 		global players
