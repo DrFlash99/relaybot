@@ -27,6 +27,9 @@ log = _logging.log.getChild(__name__)
 
 configs = {}
 
+# IRC formatting, other control characters and Minecraft formatting
+formatre = re.compile('\x03(?:[0-9]{1,2}(?:,[0-9]{1,2})?)?|\x04[0-9a-fA-F]{0,6}|[\x00-\x1f\x7f]|\u00a7.?')
+
 rconlistre = re.compile('^(?P<header>There are \d+ of a max of \d+ players online:) ?(?P<list>.*?)$')
 
 def loadconfig(config, module):
@@ -101,6 +104,8 @@ def handle_event(loop, module, sender, protocol, event, data):
 		return
 
 	log.debug('Relaying event ' + event + ' to minecraft: ' + str(data))
+
+	data = dict(data, message=formatre.sub('', data['message']))
 
 	if len(data['message']) == 0:
 		return # Nothing to relay
