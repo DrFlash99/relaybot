@@ -60,7 +60,7 @@ def loadconfig(config, module):
 		else:
 			if conf['server']['tls'].lower() in ['true', 'yes', 'y']:
 				conf['server']['tls'] = True
-			elif int(conf['server']['tls']) != 0:
+			elif conf['server']['tls'].isdigit() and int(conf['server']['tls']) != 0:
 				conf['server']['tls'] = True
 			else:
 				conf['server']['tls'] = False
