@@ -143,7 +143,11 @@ class IRCClientProtocol(asyncio.Protocol):
 
 		for line in lines:
 			if len(line) > 0:
-				line = line.decode('utf-8')
+				# Not everyone uses UTF-8 on IRC
+				try:
+					line = line.decode('utf-8')
+				except UnicodeDecodeError:
+					line = line.decode('cp1252', 'replace')
 				self.log.protocol('Received line: ' + line)
 				msg = self._parse_raw_irc(line)
 				self.log.protocol('Parsed message: ' + str(msg))
