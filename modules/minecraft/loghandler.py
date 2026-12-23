@@ -180,6 +180,9 @@ class LogHandler:
 
 		thread = msg['thread']
 		for event in self.msgre[thread]:
+			# Some log formats limit the events a message can cause
+			if msg.get('events') is not None and not event in msg['events']:
+				continue
 			for rec in self.msgre[thread][event]:
 				match = rec.match(msg['message'])
 				if match:

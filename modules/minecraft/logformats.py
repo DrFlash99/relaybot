@@ -23,7 +23,8 @@ import re
 
 # Log formats of the different types of Minecraft servers. parse() turns a line
 # from the log into a dict with the time, thread, level and message, or None if
-# the line is not a log message.
+# the line is not a log message. The optional 'events' key limits the events that
+# the message can cause.
 
 class VanillaFormat:
 	linere = re.compile(r'^\[(?P<time>[^\]]+)\] \[(?P<thread>[^\]]+?)(?: #[0-9]+)?/(?P<level>[A-Z]+)\]: (?P<message>[^\r\n]+)$')
@@ -38,6 +39,17 @@ class VanillaFormat:
 			msg['message'] = msg['message'][13:]
 		return msg
 
+class PaperFormat(VanillaFormat):
+	def parse(self, line):
+		msg = super().parse(line)
+
+		# Some chat messages are logged from separate chat threads
+		if msg and msg['thread'].startswith('Async Chat Thread'):
+			msg['thread'] = 'Server thread'
+			msg['events'] = ['MESSAGE', 'ACTION']
+		return msg
+
 formats = {
-	'vanilla': VanillaFormat
+	'vanilla': VanillaFormat,
+	'paper': PaperFormat
 	}

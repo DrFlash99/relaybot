@@ -78,7 +78,8 @@
 			the log file. The <logreader> option allows you to specify the path to the
 			log file to be read.
 
-			The optional 'type' attribute must be 'vanilla' (the default), the type of server.
+			The optional 'type' attribute must be 'vanilla' (the default) or 'paper', depending
+			on the type of server.
 
 			For 'vanilla' the log file lines MUST be formatted to match this:
 			"[%d{HH:mm:ss}] [%t/%level]: %msg{nolookups}%n"
