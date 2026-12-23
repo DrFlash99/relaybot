@@ -20,6 +20,7 @@
 # along with RelayBot.  If not, see <http://www.gnu.org/licenses/>.
 
 import core.logging as _logging
+from modules.minecraft.logformats import formats as _logformats
 
 log = _logging.log.getChild(__name__)
 
@@ -74,6 +75,11 @@ def loadconfig(config, module):
 
 			if not 'file' in logreader:
 				log.warning('Minecraft client ' + name + ' Log Reader configuration missing file path')
+				continue
+
+			logreader['type'] = logreader.get('type', 'vanilla').lower()
+			if not logreader['type'] in _logformats:
+				log.warning('Minecraft client ' + name + ' Log Reader type must be one of: ' + ', '.join(_logformats))
 				continue
 
 			conf['logreader'] = logreader

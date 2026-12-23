@@ -1,0 +1,41 @@
+# -*- coding: utf-8 -*-
+
+# RelayBot - Simple Relay Service, modules/minecraft/logformats.py
+#
+# Copyright (C) 2023 Matthew Beeching
+#
+# This file is part of RelayBot.
+#
+# RelayBot is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# RelayBot is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with RelayBot.  If not, see <http://www.gnu.org/licenses/>.
+
+import re
+
+# Log formats of the different types of Minecraft servers. parse() turns a line
+# from the log into a dict with the time, thread, level and message, or None if
+# the line is not a log message.
+
+class VanillaFormat:
+	linere = re.compile(r'^\[(?P<time>[^\]]+)\] \[(?P<thread>[^\]]+?)(?: #[0-9]+)?/(?P<level>[A-Z]+)\]: (?P<message>[^\r\n]+)$')
+
+	def parse(self, line):
+		match = self.linere.match(line)
+		if not match:
+			return None
+
+		msg = match.groupdict()
+		return msg
+
+formats = {
+	'vanilla': VanillaFormat
+	}

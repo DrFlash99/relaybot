@@ -20,8 +20,9 @@
 # along with RelayBot.  If not, see <http://www.gnu.org/licenses/>.
 
 import core.logging as _logging
-import asyncio, os, re
+import asyncio, os
 
+from modules.minecraft.logformats import formats
 from modules.minecraft.loghandler import LogHandler
 
 log = _logging.log.getChild(__name__)
@@ -40,12 +41,11 @@ class MCLogReader:
 		self.module = module
 		self.handler = handler
 		self.path = config['logreader']['file']
+		self.format = formats[config['logreader']['type']]()
 		self.log = log.getChildObj(self.config['name'])
 
 		self.file = None
 		self.buf = b''
-
-		self.logre = re.compile(r'^\[(?P<time>[^\]]+)\] \[(?P<thread>[^\]]+?)(?: #[0-9]+)?/(?P<level>[A-Z]+)\]: (?P<message>[^\r\n]+)$')
 
 		clients[self.config['name']] = self
 		self.task = loop.create_task(self._run())
@@ -117,11 +117,10 @@ class MCLogReader:
 
 	def _handle_line(self, line):
 		self.log.protocol('Received Log message: ' + line)
-		match = self.logre.match(line)
-		if not match:
+		msg = self.format.parse(line)
+		if msg is None:
 			self.log.debug('Unable to parse Log message')
 			return
-		msg = match.groupdict()
 		self.log.protocol('Parsed Log message: ' + str(msg))
 		try:
 			self.handler.handle_msg(msg)

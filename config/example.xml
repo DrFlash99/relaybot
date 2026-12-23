@@ -78,7 +78,9 @@
 			the log file. The <logreader> option allows you to specify the path to the
 			log file to be read.
 
-			The log file lines MUST be formatted to match this:
+			The optional 'type' attribute must be 'vanilla' (the default), the type of server.
+
+			For 'vanilla' the log file lines MUST be formatted to match this:
 			"[%d{HH:mm:ss}] [%t/%level]: %msg{nolookups}%n"
 
 			An example of a valid message format:
@@ -86,7 +88,7 @@
 
 			NOTE: if you use the <logreader> option, the <udp> option will be ignored.
 		-->
-		<logreader file="/home/user/server/logs/latest.log" />
+		<logreader file="/home/user/server/logs/latest.log" type="vanilla" />
 		<!--
 			This module requires your minecraft server to be configured to relay log
 			messages to this bot via UDP using the log4j2 PatternLayout pattern:
